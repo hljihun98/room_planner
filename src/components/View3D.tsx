@@ -3,7 +3,7 @@ import { OrbitControls } from '@react-three/drei';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitImpl } from 'three-stdlib';
-import { floorLevelAt, ROOM, type FloorPlan } from '../data/floorplan';
+import { floorLevelAt, KEY, ROOM, ROUTE_POINTS, type FloorPlan } from '../data/floorplan';
 import { staticObstacles, wallSnap, type CheckResult } from '../lib/checks';
 import { circlePolyPush, itemPoly, polyAabb, rectPoly, snap, type Poly } from '../lib/geometry';
 import { useItems, useStore } from '../lib/store';
@@ -13,14 +13,16 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { Furniture3D } from '../three/Furniture3D';
 
 const M = 0.001;
+const CX = (ROOM.width / 2) * M;
+const CZ = (ROOM.depth / 2) * M;
 const EYE = 1600;
 const RADIUS = 200;
 const isTouch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
 
 /** 1인칭 입력 상태 (DOM 오버레이 ↔ 캔버스 루프 공유) */
 const fp = {
-  x: 2925,
-  z: 5300,
+  x: ROUTE_POINTS.start.x,
+  z: ROUTE_POINTS.start.z,
   yaw: 0,
   pitch: -0.05,
   keys: new Set<string>(),
@@ -53,7 +55,7 @@ export default function View3D({ check, firstPerson }: { check: CheckResult; fir
           <FirstPerson plan={plan} items={items} />
         ) : (
           <>
-            <OrbitControls ref={controls as never} makeDefault target={[1.6, 0.6, 3.1]} maxPolarAngle={Math.PI / 2 - 0.02} minDistance={1} maxDistance={18} enableDamping dampingFactor={0.12} />
+            <OrbitControls ref={controls as never} makeDefault target={[CX, 0.6, CZ]} maxPolarAngle={Math.PI / 2 - 0.02} minDistance={1} maxDistance={18} enableDamping dampingFactor={0.12} />
             <CameraPreset preset={preset} controls={controls} />
           </>
         )}
@@ -91,7 +93,7 @@ function Lights() {
   useEffect(() => {
     const l = dir.current;
     if (!l) return;
-    l.target.position.set(1.6, 0, 3.1);
+    l.target.position.set(CX, 0, CZ);
     scene.add(l.target);
     return () => {
       scene.remove(l.target);
@@ -118,10 +120,10 @@ function Lights() {
         shadow-normalBias={0.02}
       />
       {/* 천장등 */}
-      <pointLight position={[1.6, 2.15, 2.9]} intensity={3.2} distance={7} decay={2} color="#fff6ea" />
+      <pointLight position={[CX, 2.15, CZ]} intensity={3.2} distance={7} decay={2} color="#fff6ea" />
       <pointLight position={[1.6, 2.15, 0.6]} intensity={1.2} distance={4} decay={2} color="#fff6ea" />
-      <pointLight position={[0.65, 2.05, 5.4]} intensity={1.0} distance={3} decay={2} color="#ffffff" />
-      <pointLight position={[2.25, 2.15, 5.4]} intensity={1.2} distance={4} decay={2} color="#fff6ea" />
+      <pointLight position={[(KEY.bathX1 / 2) * M, 2.05, ((KEY.hallZ0 + ROOM.depth) / 2) * M]} intensity={1.0} distance={3} decay={2} color="#ffffff" />
+      <pointLight position={[((KEY.bathX1 + ROOM.width) / 2) * M, 2.15, ((KEY.hallZ0 + ROOM.depth) / 2) * M]} intensity={1.2} distance={4} decay={2} color="#fff6ea" />
     </>
   );
 }
@@ -134,11 +136,11 @@ function CameraPreset({ preset, controls }: { preset: number; controls: React.Mu
     const c = controls.current;
     const portrait = size.height > size.width;
     if (preset % 2 === 1) {
-      camera.position.set(1.6, portrait ? 10.5 : 9, 3.1001);
-      c?.target.set(1.6, 0, 3.1);
+      camera.position.set(CX, portrait ? 10.5 : 9, CZ + 0.0001);
+      c?.target.set(CX, 0, CZ);
     } else {
       camera.position.set(portrait ? 6.5 : 5.6, portrait ? 8 : 6.2, portrait ? 9.8 : 8.4);
-      c?.target.set(1.6, 0.6, 3.1);
+      c?.target.set(CX, 0.6, CZ);
     }
     c?.update();
   }, [preset, camera, controls, size.width, size.height]);
@@ -235,7 +237,11 @@ function FirstPerson({ plan, items }: { plan: FloorPlan; items: Item[] }) {
   const obstacles = useMemo(() => {
     const out: Poly[] = staticObstacles(plan, true).map((o) => o.poly);
     // 안쪽으로 열린 화장실 문짝
-    out.push(rectPoly({ x0: 1005, x1: 1050, z0: 4650, z1: 5350 }));
+    const bd = plan.walls.flatMap((w) => w.openings).find((o) => o.id === 'door-bath');
+    if (bd && bd.hingeAt !== undefined) {
+      const r = bd.to - bd.from;
+      out.push(rectPoly({ x0: bd.hingeAt - 45, x1: bd.hingeAt, z0: KEY.hallZ0, z1: KEY.hallZ0 + r }));
+    }
     for (const it of items) if (!it.flat && it.h >= 100) out.push(itemPoly(it));
     // 바운딩 박스는 미리 계산 (매 프레임 할당 없이)
     return out.map((poly) => ({ poly, bb: polyAabb(poly) }));

@@ -3,7 +3,7 @@ import { CATEGORIES, type Category, type CatalogEntry } from '../data/catalog';
 import { allCatalog, useItems, useStore } from '../lib/store';
 import { itemPoly, polyAabb, rectsOverlap } from '../lib/geometry';
 import { itemFromEntry } from '../lib/store';
-import { PASSAGE_ZONES, type Rect } from '../data/floorplan';
+import { KEY, PASSAGE_ZONES, ROOM, ROOM_CENTER, type Rect } from '../data/floorplan';
 
 /** 방 안에서 가구·설비·동선 구역과 겹치지 않는 빈 자리를 찾는다 (벽에 붙는 자리 우선) */
 function findSpot(entry: CatalogEntry, taken: Rect[]) {
@@ -15,15 +15,15 @@ function findSpot(entry: CatalogEntry, taken: Rect[]) {
     ...PASSAGE_ZONES.filter((z) => z.draw === 'rect'),
   ];
   const zs: number[] = [];
-  for (let z = 1250 + entry.d / 2; z <= 4550 - entry.d / 2; z += 50) zs.push(z);
+  for (let z = KEY.roomZ0 + entry.d / 2; z <= KEY.roomZ1 - entry.d / 2; z += 50) zs.push(z);
   const xs: number[] = [];
-  for (let x = entry.w / 2; x <= 3200 - entry.w / 2; x += 50) xs.push(x);
+  for (let x = entry.w / 2; x <= ROOM.width - entry.w / 2; x += 50) xs.push(x);
   for (const z of zs)
     for (const x of xs) {
       const bb = polyAabb(itemPoly(itemFromEntry(entry, x, z)));
       if (!avoid.some((t) => rectsOverlap(t, bb, 1))) return { x, z };
     }
-  return { x: 1600, z: 2900 };
+  return ROOM_CENTER;
 }
 
 export function Catalog({ compact }: { compact?: boolean }) {
@@ -39,7 +39,7 @@ export function Catalog({ compact }: { compact?: boolean }) {
 
   const add = (e: CatalogEntry) => {
     const taken = items.filter((i) => !i.flat).map((i) => polyAabb(itemPoly(i)));
-    const p = e.flat ? { x: 1600, z: 2900 } : findSpot(e, taken);
+    const p = e.flat ? ROOM_CENTER : findSpot(e, taken);
     addItem(e, p.x, p.z);
   };
 

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import * as THREE from 'three';
-import { FLOOR_ZONES, MARKERS, OUTLETS, ROOM, type Fixture, type FloorPlan, type MaterialKey, type Wall } from '../data/floorplan';
+import { FIXTURES, FLOOR_ZONES, KEY, WALLS, MARKERS, OUTLETS, ROOM, type Fixture, type FloorPlan, type MaterialKey, type Wall } from '../data/floorplan';
 import { structureMaterials, worldBox } from './textures';
 
 const M = 0.001; // mm → m
@@ -34,7 +34,7 @@ interface Seg {
 /** 벽을 개구부와 구역 경계로 잘라 박스 조각들로 */
 function wallSegments(w: Wall, top: number): Seg[] {
   const breaks = new Set<number>([w.from, w.to]);
-  const zoneEdges = w.axis === 'x' ? [1300] : [1150, 1250, 4550, 4650];
+  const zoneEdges = w.axis === 'x' ? [KEY.bathX1, KEY.bathX1 + ROOM.wallT, KEY.laundryX1] : [KEY.laundryZ1, KEY.roomZ0, KEY.roomZ1, KEY.hallZ0];
   zoneEdges.forEach((e) => e > w.from && e < w.to && breaks.add(e));
   w.openings.forEach((o) => {
     breaks.add(o.from);
@@ -418,11 +418,9 @@ function Floors() {
         <Box key={z.id} x0={z.x0} x1={z.x1} z0={z.z0} z1={z.z1} y0={-100} y1={z.level} mat={mats[z.material]} />
       ))}
       {/* 걸레받이 (방 둘레, 흰색) */}
-      <Box x0={0} x1={12} z0={1250} z1={4550} y0={0} y1={70} mat={mats.white} receive={false} />
-      <Box x0={ROOM.width - 12} x1={ROOM.width} z0={2100} z1={4550} y0={0} y1={70} mat={mats.white} receive={false} />
-      <Box x0={0} x1={1000} z0={1250} z1={1262} y0={0} y1={70} mat={mats.white} receive={false} />
-      <Box x0={0} x1={350} z0={4538} z1={4550} y0={0} y1={70} mat={mats.white} receive={false} />
-      <Box x0={1050} x1={2150} z0={4538} z1={4550} y0={0} y1={70} mat={mats.white} receive={false} />
+      {baseboards().map((b, i) => (
+        <Box key={i} {...b} y0={0} y1={70} mat={mats.white} receive={false} />
+      ))}
     </>
   );
 }
@@ -431,12 +429,12 @@ function Ceiling() {
   const mat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#f3f2ef', roughness: 0.95, side: THREE.DoubleSide }), []);
   return (
     <>
-      <mesh position={[1.6, ROOM.ceiling * M, 3.1]} rotation-x={Math.PI / 2} material={mat}>
-        <planeGeometry args={[3.4, 6.4]} />
+      <mesh position={[(ROOM.width / 2) * M, ROOM.ceiling * M, (ROOM.depth / 2) * M]} rotation-x={Math.PI / 2} material={mat}>
+        <planeGeometry args={[(ROOM.width + 200) * M, (ROOM.depth + 200) * M]} />
       </mesh>
       {/* 화장실 낮은 천장 */}
-      <mesh position={[0.65, (ROOM.ceiling - 100) * M, 5.4]} rotation-x={Math.PI / 2} material={mat}>
-        <planeGeometry args={[1.3, 1.6]} />
+      <mesh position={[(KEY.bathX1 / 2) * M, (ROOM.ceiling - 100) * M, ((KEY.hallZ0 + ROOM.depth) / 2) * M]} rotation-x={Math.PI / 2} material={mat}>
+        <planeGeometry args={[KEY.bathX1 * M, (ROOM.depth - KEY.hallZ0) * M]} />
       </mesh>
     </>
   );
@@ -461,4 +459,30 @@ export function Room3D({ plan, cutaway, ceiling }: { plan: FloorPlan; cutaway: b
       {ceiling && <Ceiling />}
     </group>
   );
+}
+
+/** 방 둘레 걸레받이 — 벽 면을 따라 개구부와 바닥 설비(옷장 등)를 비켜 간다 */
+function baseboards() {
+  const t = 12;
+  const out: { x0: number; x1: number; z0: number; z1: number }[] = [];
+  const cut = (a: number, b: number, holes: [number, number][]) => {
+    const segs: [number, number][] = [];
+    let cur = a;
+    for (const [h0, h1] of holes.sort((p, q) => p[0] - q[0])) {
+      if (h1 <= cur || h0 >= b) continue;
+      if (h0 > cur) segs.push([cur, h0]);
+      cur = Math.max(cur, h1);
+    }
+    if (cur < b) segs.push([cur, b]);
+    return segs;
+  };
+  const z0 = KEY.roomZ0;
+  const z1 = KEY.roomZ1;
+  const fx = FIXTURES.filter((f) => f.floor);
+  const wallHoles = (id: string): [number, number][] => (WALLS.find((w) => w.id === id)?.openings ?? []).filter((o) => o.y0 === 0).map((o) => [o.from, o.to]);
+  for (const [a, b] of cut(z0, z1, fx.filter((f) => f.x0 <= 0).map((f) => [f.z0, f.z1]))) out.push({ x0: 0, x1: t, z0: a, z1: b });
+  for (const [a, b] of cut(z0, z1, fx.filter((f) => f.x1 >= ROOM.width && f.z1 > z0).map((f) => [f.z0, f.z1]))) out.push({ x0: ROOM.width - t, x1: ROOM.width, z0: a, z1: b });
+  for (const [a, b] of cut(0, ROOM.width, [...wallHoles('w-laundry'), ...fx.filter((f) => f.z0 <= z0 && f.z1 > z0).map((f) => [f.x0, f.x1] as [number, number])])) out.push({ x0: a, x1: b, z0, z1: z0 + t });
+  for (const [a, b] of cut(0, ROOM.width, wallHoles('w-hall'))) out.push({ x0: a, x1: b, z0: z1 - t, z1 });
+  return out;
 }

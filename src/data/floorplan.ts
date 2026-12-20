@@ -3,23 +3,57 @@
  *
  * 좌표계 (단위: mm 정수)
  *  - 원점: 다용도실 뒷벽-왼쪽 벽 내부 모서리 (평면도 좌상단)
- *  - x: 왼쪽 → 오른쪽 (0 ~ 3200)
- *  - z: 다용도실 → 현관 (0 ~ 6200)
+ *  - x: 왼쪽 → 오른쪽 (0 ~ ROOM.width)
+ *  - z: 다용도실 → 현관 (0 ~ ROOM.depth)
  *  - y: 바닥 → 천장 (0 ~ 2300)
- *  - 외벽은 실내 영역(0~3200, 0~6200) 바깥쪽에 두께 100으로 붙는다.
- *  - 내부 칸막이는 기준선을 중심으로 두께 100 (예: z=1200 칸막이는 z1150~1250).
+ *  - 외벽은 실내 영역 바깥쪽에 두께 100으로 붙는다. 내부 칸막이는 기준선 중심 두께 100.
  *
- * [추정] 표시가 붙은 값은 실측 전 추정치. 실측 후 숫자만 바꾸면 된다.
- * [영상] 표시는 2026-12 현장 영상 분석으로 확인/보정한 값.
+ * 출처 표시
+ *  [실측] 2026-12 줄자 사진으로 잰 값 (사진 번호는 대화에 올린 순서)
+ *  [영상] 현장 영상으로 위치·형태만 확인한 값
+ *  [추정] 아직 재지 않은 값 — 숫자만 바꾸면 된다
  */
 
+/* ------------------------------------------------------------------ 기준 치수
+ * 아래 KEY 값만 바꾸면 벽·구역·문·동선이 함께 움직인다. */
+
+const T = 100; // 벽 두께
+export const KEY = {
+  /** [실측 B·D] 다용도실 뒷벽 → 미닫이 레일 앞 타일 끝 835 */
+  laundryZ1: 840,
+  /** [실측 C·E·15] 다용도실 오른쪽 벽 면 (= 다용도실 문틀 오른쪽 끝, 옷장 왼쪽) */
+  laundryX1: 2050,
+  /** 방 시작 = 다용도실 칸막이 방 쪽 면 */
+  roomZ0: 840 + T,
+  /** [실측 5~7] 왼쪽 벽 길이 (칸막이 → 끝 칸막이) 약 295cm */
+  roomZ1: 840 + T + 2950,
+  /** 복도·화장실 시작 */
+  hallZ0: 840 + T + 2950 + T,
+  /** [추정] 화장실 안쪽 폭 — 화장실 문(실측 x 740~1440) 오른쪽에 벽 */
+  bathX1: 1500,
+  /** [추정] 화장실·복도·현관 깊이 (미측정, 기존 추정 1550 유지) */
+  frontDepth: 1550,
+} as const;
+
 export const ROOM = {
-  width: 3200, // x
-  depth: 6200, // z
+  /** [실측 10·11] 왼쪽 걸레받이 기준 약 324~325cm */
+  width: 3250,
+  depth: KEY.hallZ0 + KEY.frontDepth,
   ceiling: 2300,
-  wallT: 100,
+  wallT: T,
   doorHeight: 2100,
 } as const;
+
+/** 방 가운데 (가구 기본 배치 위치) */
+export const ROOM_CENTER = { x: Math.round(ROOM.width / 2), z: Math.round((KEY.roomZ0 + KEY.roomZ1) / 2) };
+
+const W = ROOM.width;
+const D = ROOM.depth;
+const H = ROOM.doorHeight;
+const P1 = KEY.laundryZ1 + T / 2; // 다용도실 칸막이 중심
+const P2 = KEY.roomZ1 + T / 2; // 방↔복도 칸막이 중심
+const HZ = KEY.hallZ0;
+const HX = KEY.bathX1 + T; // 복도 시작 x
 
 export type MaterialKey =
   | 'wood' // 그레이 톤 마루
@@ -54,13 +88,13 @@ export interface FloorZone {
 }
 
 export const FLOOR_ZONES: FloorZone[] = [
-  { id: 'laundry', name: '다용도실', x0: 0, x1: 3200, z0: 0, z1: 1150, level: -40, material: 'tileDark' },
-  { id: 'room', name: '방', x0: 0, x1: 3200, z0: 1150, z1: 4600, level: 0, material: 'wood', countArea: true },
-  // [추정] 화장실 바닥 단차 — 영상상 문턱이 있으나 높이 불명
-  { id: 'bath', name: '화장실', x0: 0, x1: 1300, z0: 4600, z1: 6200, level: -20, material: 'tileDark' },
-  { id: 'hall', name: '복도·주방', x0: 1300, x1: 3200, z0: 4600, z1: 5750, level: 0, material: 'wood' },
+  { id: 'laundry', name: '다용도실', x0: 0, x1: KEY.laundryX1, z0: 0, z1: KEY.laundryZ1, level: -40, material: 'tileDark' },
+  { id: 'room', name: '방', x0: 0, x1: W, z0: KEY.laundryZ1, z1: P2, level: 0, material: 'wood', countArea: true },
+  // [추정] 화장실 바닥 단차 — 문턱이 있으나 높이 불명
+  { id: 'bath', name: '화장실', x0: 0, x1: KEY.bathX1 + T / 2, z0: HZ - T / 2, z1: D, level: -20, material: 'tileDark' },
+  { id: 'hall', name: '복도·주방', x0: KEY.bathX1 + T / 2, x1: W, z0: HZ - T / 2, z1: D - 450, level: 0, material: 'wood' },
   // [추정] 현관 타일 범위
-  { id: 'entry', name: '현관', x0: 1300, x1: 3200, z0: 5750, z1: 6200, level: -30, material: 'tileEntry' },
+  { id: 'entry', name: '현관', x0: KEY.bathX1 + T / 2, x1: W, z0: D - 450, z1: D, level: -30, material: 'tileEntry' },
 ];
 
 /* ------------------------------------------------------------------ 벽과 개구부 */
@@ -117,9 +151,6 @@ export interface Wall {
   exterior?: boolean;
 }
 
-const T = ROOM.wallT;
-const H = ROOM.doorHeight;
-
 export const WALLS: Wall[] = [
   {
     id: 'w-back',
@@ -127,13 +158,13 @@ export const WALLS: Wall[] = [
     axis: 'x',
     at: -T / 2,
     from: -T,
-    to: ROOM.width + T,
+    to: W + T,
     thickness: T,
     material: 'spray',
     exterior: true,
     openings: [
-      // [영상] 2짝 미서기, 불투명 필름 + 빨간 띠, 창턱은 세탁기 상판 바로 위
-      { id: 'win-laundry', name: '다용도실 창문', kind: 'window', from: 800, to: 2300, y0: 1000, y1: 2000, panes: 2, glass: 'glassFrost', passable: false },
+      // [영상·사진 A] 2짝 미서기, 불투명 필름 / [추정] x 범위
+      { id: 'win-laundry', name: '다용도실 창문', kind: 'window', from: 450, to: 1950, y0: 1000, y1: 2000, panes: 2, glass: 'glassFrost', passable: false },
     ],
   },
   {
@@ -142,24 +173,24 @@ export const WALLS: Wall[] = [
     axis: 'z',
     at: -T / 2,
     from: -T,
-    to: ROOM.depth + T,
+    to: D + T,
     thickness: T,
     material: 'wallpaper',
     exterior: true,
     openings: [
-      // [영상] 흰 PVC 2짝 미서기, 불투명 필름 (밖이 보이지 않음)
-      { id: 'win-room', name: '방 창문', kind: 'window', from: 2350, to: 3550, y0: 950, y1: 2050, panes: 2, glass: 'glassFrost', passable: false },
+      // [실측 3·4] 창틀 아래 100cm(유리틀 108), 현관 쪽 끝은 끝 칸막이에서 약 17cm / [추정] 폭 120cm
+      { id: 'win-room', name: '방 창문', kind: 'window', from: KEY.roomZ1 - 175 - 1200, to: KEY.roomZ1 - 175, y0: 1000, y1: 2100, panes: 2, glass: 'glassFrost', passable: false },
       // [영상] 화장실 왼쪽 벽 가운데, 높은 위치의 움푹 들어간 창 / [추정] z 범위
-      { id: 'win-bath', name: '화장실 창문', kind: 'window', from: 5150, to: 5650, y0: 1600, y1: 2050, panes: 2, glass: 'glassFrost', recess: 150, passable: false },
+      { id: 'win-bath', name: '화장실 창문', kind: 'window', from: HZ + 500, to: HZ + 1000, y0: 1600, y1: 2050, panes: 2, glass: 'glassFrost', recess: 150, passable: false },
     ],
   },
   {
     id: 'w-right',
     name: '오른쪽 외벽',
     axis: 'z',
-    at: ROOM.width + T / 2,
+    at: W + T / 2,
     from: -T,
-    to: ROOM.depth + T,
+    to: D + T,
     thickness: T,
     material: 'wallpaper',
     exterior: true,
@@ -169,43 +200,57 @@ export const WALLS: Wall[] = [
     id: 'w-front',
     name: '현관 앞벽',
     axis: 'x',
-    at: ROOM.depth + T / 2,
+    at: D + T / 2,
     from: -T,
-    to: ROOM.width + T,
+    to: W + T,
     thickness: T,
     material: 'wallpaper',
     exterior: true,
     openings: [
-      // [추정] 현관문 위치 — 영상에 나오지 않음. 바깥으로 열린다고 가정
-      { id: 'door-entry', name: '현관문', kind: 'door', from: 2300, to: 3100, y0: 0, y1: H, hingeAt: 3100, swingSide: 1, passable: true, note: '[추정]' },
+      // [추정] 현관문 위치 — 영상·사진에 나오지 않음. 바깥으로 열린다고 가정
+      { id: 'door-entry', name: '현관문', kind: 'door', from: W - 900, to: W - 100, y0: 0, y1: H, hingeAt: W - 100, swingSide: 1, passable: true, note: '[추정]' },
     ],
+  },
+  {
+    // [실측 C·D·E·15] 다용도실은 방보다 좁다. 문틀 오른쪽 끝에 다용도실 오른쪽 벽이 있고
+    //   그 너머(옷장·TV장 뒤)는 들어갈 수 없는 공간 → 막힌 덩어리로 둔다 [추정: 안쪽 용도]
+    id: 'w-laundry-r',
+    name: '다용도실 오른쪽 벽',
+    axis: 'z',
+    at: (KEY.laundryX1 + W) / 2,
+    from: 0,
+    to: KEY.laundryZ1,
+    thickness: W - KEY.laundryX1,
+    material: 'spray',
+    materialB: 'spray',
+    openings: [],
   },
   {
     id: 'w-laundry',
     name: '방↔다용도실 칸막이',
     axis: 'x',
-    at: 1200,
+    at: P1,
     from: 0,
-    to: ROOM.width,
+    to: W,
     thickness: T,
     material: 'wallpaper',
     materialB: 'spray',
     openings: [
-      // [영상] 흰 문틀 하나가 개구부와 유리를 같이 감싸고, 유리 세로틀에 손잡이 홈이 보임
-      //        → 고정 유리가 아니라 미닫이 유리문 1짝일 가능성이 높음 (왼쪽으로 밀면 개구부를 닫음)
+      // [사진 A·15] 유리 미닫이 1짝, 평소 왼쪽(세탁기 앞)에 밀어 둠. 오른쪽 끝은 다용도실 오른쪽 벽
+      //   [사진 B] 통행부로 들어서면 바로 앞이 냉장고 / [추정] 문틀 왼쪽 끝 x150
       {
         id: 'slide-laundry',
         name: '다용도실 미닫이(유리)',
         kind: 'slidingGlass',
-        from: 1000,
-        to: 3000,
+        from: 150,
+        to: KEY.laundryX1,
         y0: 0,
         y1: H,
-        leafFrom: 1850,
-        leafTo: 3000,
+        leafFrom: 150,
+        leafTo: 1100,
         leafMaterial: 'glassMint',
         passable: true,
-        note: '통행부 x1000~1850 / 유리 x1850~3000',
+        note: '유리 x150~1100 / 통행부 x1100~2050',
       },
     ],
   },
@@ -213,28 +258,28 @@ export const WALLS: Wall[] = [
     id: 'w-hall',
     name: '방↔복도 칸막이',
     axis: 'x',
-    at: 4600,
+    at: P2,
     from: 0,
-    to: ROOM.width,
+    to: W,
     thickness: T,
     material: 'wallpaper',
     openings: [
-      // [영상] 경첩은 x=1050(변기 쪽), 화장실 안쪽(+z)으로 열려 변기 쪽 벽에 붙음
-      { id: 'door-bath', name: '화장실 문', kind: 'door', from: 350, to: 1050, y0: 0, y1: H, hingeAt: 1050, swingSide: 1, passable: true },
-      // [영상] 현관 쪽에서 보면 왼쪽이 유리, 오른쪽(인터폰 쪽)이 통행부
+      // [실측 1·2] 문틀이 왼쪽 벽 모서리에서 72~74cm / [추정] 문 폭 70cm, 경첩은 오른쪽
+      { id: 'door-bath', name: '화장실 문', kind: 'door', from: 740, to: 1440, y0: 0, y1: H, hingeAt: 1440, swingSide: 1, passable: true },
+      // [영상] 왼쪽이 유리, 오른쪽(인터폰 쪽)이 통행부 / [추정] 폭 — 다음 사진으로 확인 필요
       {
         id: 'slide-main',
         name: '중문',
         kind: 'slidingGlass',
-        from: 2150,
-        to: 3150,
+        from: W - 900,
+        to: W,
         y0: 0,
         y1: H,
-        leafFrom: 2150,
-        leafTo: 2700,
+        leafFrom: W - 900,
+        leafTo: W - 450,
         leafMaterial: 'glassMint',
         passable: true,
-        note: '유리 x2150~2700 / 통행 개구부 x2700~3150',
+        note: '[추정] 유리 450 / 통행 개구부 450',
       },
     ],
   },
@@ -242,9 +287,9 @@ export const WALLS: Wall[] = [
     id: 'w-bath',
     name: '화장실↔복도 벽',
     axis: 'z',
-    at: 1300,
-    from: 4650,
-    to: ROOM.depth,
+    at: KEY.bathX1 + T / 2,
+    from: HZ,
+    to: D,
     thickness: T,
     material: 'tileWall',
     materialB: 'wallpaper',
@@ -315,85 +360,75 @@ export interface Fixture {
 
 export const FIXTURES: Fixture[] = [
   /* ---------- 다용도실 ---------- */
-  // [영상] 통돌이(상판 베이지), 창턱 바로 아래, 뒤로 흰 급수관이 지나감
-  { id: 'washer', name: '세탁기(통돌이)', shape: 'washer', x0: 100, x1: 700, z0: 150, z1: 750, y0: 0, y1: 950, floor: true, facing: '+z', material: 'white' },
-  // [영상] 오른쪽 벽에 붙어 정면이 -x. 경첩은 칸막이 쪽(+z)
+  // [사진 A] 대우 통돌이, 왼쪽 벽·뒷벽 모서리, 뒤로 흰 급수관 / [추정] 60×60
+  { id: 'washer', name: '세탁기(통돌이)', shape: 'washer', x0: 30, x1: 630, z0: 30, z1: 630, y0: 0, y1: 950, floor: true, facing: '+z', material: 'white' },
+  // [실측 C·D·E·G] LG 2도어 189L: 폭 약 55.5 · 깊이 약 61 · 높이 약 144cm
+  //   뒷벽에 붙고 정면이 미닫이 쪽(+z). 오른쪽 옆면은 다용도실 오른쪽 벽에서 24cm.
+  //   앞쪽에 인조석 문턱(뒷벽에서 65~71cm)이 냉장고 자리를 나눔. 경첩(뚜껑 캡) 오른쪽
   {
     id: 'fridge',
     name: '냉장고(2도어)',
     shape: 'fridge',
-    x0: 2500,
-    x1: 3120,
-    z0: 150,
-    z1: 750,
+    x0: KEY.laundryX1 - 240 - 555,
+    x1: KEY.laundryX1 - 240,
+    z0: 20,
+    z1: 630,
     y0: 0,
-    y1: 1550,
+    y1: 1440,
     floor: true,
-    facing: '-x',
+    facing: '+z',
     material: 'white',
     clearances: [
-      { id: 'cl-fridge', name: '냉장고 문', label: '냉장고 문 여는 공간', x0: 1900, x1: 2500, z0: 150, z1: 750, draw: 'arc', cx: 2500, cz: 750, r: 600, a0: 180, a1: 270 },
+      // 문이 칸막이(z840)에 닿아 90°까지는 못 연다 → 앞 공간 전체를 사용 공간으로
+      { id: 'cl-fridge', name: '냉장고 문', label: '냉장고 문 여는 공간', x0: KEY.laundryX1 - 240 - 555, x1: KEY.laundryX1 - 240, z0: 630, z1: KEY.laundryZ1, draw: 'rect' },
     ],
   },
-  // [영상] 세탁기 위 왼쪽 벽, 연도가 천장까지 올라감
-  { id: 'boiler', name: '가스보일러', shape: 'boiler', x0: 0, x1: 300, z0: 280, z1: 680, y0: 1350, y1: 2000, floor: false, facing: '+x', material: 'white' },
-  // [영상] 세탁기 오른쪽 바로 옆
-  { id: 'extinguisher', name: '소화기', shape: 'extinguisher', x0: 730, x1: 880, z0: 560, z1: 710, y0: 0, y1: 500, floor: true, material: 'red' },
+  // [영상·사진 A] 세탁기 위 왼쪽 벽, 가스관·연도 / [추정] 크기
+  { id: 'boiler', name: '가스보일러', shape: 'boiler', x0: 0, x1: 300, z0: 180, z1: 580, y0: 1350, y1: 2000, floor: false, facing: '+x', material: 'white' },
+  // [사진 A] 세탁기 오른쪽, 뒷벽 쪽 모서리
+  { id: 'extinguisher', name: '소화기', shape: 'extinguisher', x0: 650, x1: 800, z0: 380, z1: 530, y0: 0, y1: 500, floor: true, material: 'red' },
 
   /* ---------- 방 ---------- */
   // [영상] 칸막이 모서리에 거의 붙어 있음. 전원선은 모서리 쪽 끝에서 아래로
-  {
-    id: 'aircon',
-    name: '벽걸이 에어컨',
-    shape: 'aircon',
-    x0: 0,
-    x1: 220,
-    z0: 1350,
-    z1: 2150,
-    y0: 1950,
-    y1: 2250,
-    floor: false,
-    facing: '+x',
-    material: 'white',
-  },
-  // [영상] 정면 -x, 손잡이는 칸막이 쪽 끝 세로 바. 높이는 문틀(2100)보다 약간 낮음 → 1950 [추정]
+  { id: 'aircon', name: '벽걸이 에어컨', shape: 'aircon', x0: 0, x1: 220, z0: KEY.roomZ0 + 100, z1: KEY.roomZ0 + 900, y0: 1950, y1: 2250, floor: false, facing: '+x', material: 'white' },
+  // [실측 15~20] 붙박이가 아니라 2도어+서랍 2단 옷장. 칸막이에 등을 대고 정면이 방(+z)
+  //   폭 80 · 깊이 약 60 · 높이 약 188cm, 다용도실 문틀 바로 오른쪽
   {
     id: 'wardrobe',
-    name: '붙박이 옷장',
+    name: '옷장(2도어+서랍)',
     shape: 'wardrobe',
-    x0: 2700,
-    x1: 3150,
-    z0: 1300,
-    z1: 2100,
+    x0: KEY.laundryX1 + 100,
+    x1: KEY.laundryX1 + 900,
+    z0: KEY.roomZ0,
+    z1: KEY.roomZ0 + 600,
     y0: 0,
-    y1: 1950,
+    y1: 1880,
     floor: true,
-    facing: '-x',
+    facing: '+z',
     material: 'white',
-    clearances: [{ id: 'cl-wardrobe', name: '옷장 문', label: '옷장 문 열림 공간', x0: 2100, x1: 2700, z0: 1300, z1: 2100, draw: 'rect' }],
+    clearances: [{ id: 'cl-wardrobe', name: '옷장 문', label: '옷장 문 열림 공간', x0: KEY.laundryX1 + 100, x1: KEY.laundryX1 + 900, z0: KEY.roomZ0 + 600, z1: KEY.roomZ0 + 1050, draw: 'rect' }],
   },
-  // 오른쪽 벽 인터폰 + 스위치
-  { id: 'intercom', name: '인터폰·스위치', shape: 'intercom', x0: 3150, x1: 3200, z0: 4250, z1: 4400, y0: 1150, y1: 1600, floor: false, facing: '-x', material: 'white' },
+  // 오른쪽 벽 인터폰 + 스위치 (중문 옆) [추정] 위치
+  { id: 'intercom', name: '인터폰·스위치', shape: 'intercom', x0: W - 50, x1: W, z0: KEY.roomZ1 - 350, z1: KEY.roomZ1 - 200, y0: 1150, y1: 1600, floor: false, facing: '-x', material: 'white' },
 
-  /* ---------- 화장실 ---------- */
-  { id: 'toilet', name: '변기', shape: 'toilet', x0: 800, x1: 1200, z0: 5500, z1: 6200, y0: 0, y1: 780, floor: true, facing: '-z', material: 'white' },
+  /* ---------- 화장실 [추정: 내부 미측정] ---------- */
+  { id: 'toilet', name: '변기', shape: 'toilet', x0: KEY.bathX1 - 500, x1: KEY.bathX1 - 100, z0: D - 700, z1: D, y0: 0, y1: 780, floor: true, facing: '-z', material: 'white' },
   // [영상] 벽걸이형 (받침 없음)
-  { id: 'basin', name: '세면대', shape: 'basin', x0: 280, x1: 760, z0: 5760, z1: 6200, y0: 650, y1: 850, floor: true, facing: '-z', material: 'white' },
+  { id: 'basin', name: '세면대', shape: 'basin', x0: 280, x1: 760, z0: D - 440, z1: D, y0: 650, y1: 850, floor: true, facing: '-z', material: 'white' },
   // [영상] 거울은 세면대 위, 수납장(나무 선반)은 변기 위
-  { id: 'mirror', name: '거울', shape: 'mirror', x0: 200, x1: 800, z0: 6180, z1: 6200, y0: 1050, y1: 1850, floor: false, facing: '-z', material: 'steel' },
-  { id: 'mirror-cab', name: '거울 수납장', shape: 'mirrorCabinet', x0: 810, x1: 1250, z0: 6050, z1: 6200, y0: 1150, y1: 1850, floor: false, facing: '-z', material: 'white' },
+  { id: 'mirror', name: '거울', shape: 'mirror', x0: 200, x1: 800, z0: D - 20, z1: D, y0: 1050, y1: 1850, floor: false, facing: '-z', material: 'steel' },
+  { id: 'mirror-cab', name: '거울 수납장', shape: 'mirrorCabinet', x0: KEY.bathX1 - 490, x1: KEY.bathX1 - 50, z0: D - 150, z1: D, y0: 1150, y1: 1850, floor: false, facing: '-z', material: 'white' },
   // [영상] 왼쪽 벽, 뒷벽 모서리 쪽
-  { id: 'shower', name: '샤워 수전', shape: 'shower', x0: 0, x1: 120, z0: 5850, z1: 5950, y0: 900, y1: 2000, floor: false, facing: '+x', material: 'steel' },
-  { id: 'towel-1', name: '수건걸이 1', shape: 'towelBar', x0: 0, x1: 60, z0: 4750, z1: 5050, y0: 1200, y1: 1230, floor: false, facing: '+x', material: 'steel', note: '[추정]' },
-  { id: 'towel-2', name: '수건걸이 2', shape: 'towelBar', x0: 1240, x1: 1300, z0: 4800, z1: 5200, y0: 1300, y1: 1330, floor: false, facing: '-x', material: 'steel', note: '[추정]' },
+  { id: 'shower', name: '샤워 수전', shape: 'shower', x0: 0, x1: 120, z0: D - 350, z1: D - 250, y0: 900, y1: 2000, floor: false, facing: '+x', material: 'steel' },
+  { id: 'towel-1', name: '수건걸이 1', shape: 'towelBar', x0: 0, x1: 60, z0: HZ + 100, z1: HZ + 400, y0: 1200, y1: 1230, floor: false, facing: '+x', material: 'steel', note: '[추정]' },
+  { id: 'towel-2', name: '수건걸이 2', shape: 'towelBar', x0: KEY.bathX1 - 60, x1: KEY.bathX1, z0: HZ + 150, z1: HZ + 550, y0: 1300, y1: 1330, floor: false, facing: '-x', material: 'steel', note: '[추정]' },
 
-  /* ---------- 복도·주방 ---------- */
-  // 칸막이(z=4600) 복도 쪽 면에 붙음. 상판 베이지, 전기레인지 왼쪽, 스텐 싱크 오른쪽
-  { id: 'kitchen', name: '싱크대', shape: 'kitchen', x0: 1350, x1: 2150, z0: 4650, z1: 5250, y0: 0, y1: 850, floor: true, facing: '+z', material: 'beige' },
+  /* ---------- 복도·주방 [추정: 미측정] ---------- */
+  // 칸막이 복도 쪽 면에 붙음. 상판 베이지, 전기레인지 왼쪽, 스텐 싱크 오른쪽
+  { id: 'kitchen', name: '싱크대', shape: 'kitchen', x0: HX, x1: W - 900, z0: HZ, z1: HZ + 600, y0: 0, y1: 850, floor: true, facing: '+z', material: 'beige', note: '[추정] 폭' },
   // [영상] 흰 하이글로시 상부장 2짝, 왼쪽 아래 슬림 후드(버튼 2개)
-  { id: 'upper-cab', name: '상부장 + 슬림후드', shape: 'upperCabinet', x0: 1350, x1: 2150, z0: 4650, z1: 4980, y0: 1450, y1: 2150, floor: false, facing: '+z', material: 'whiteGloss' },
-  // [추정] 신발장
-  { id: 'shoe', name: '신발장', shape: 'shoeCabinet', x0: 1350, x1: 2100, z0: 5850, z1: 6200, y0: 0, y1: 1000, floor: true, facing: '+x', material: 'white', note: '[추정]' },
+  { id: 'upper-cab', name: '상부장 + 슬림후드', shape: 'upperCabinet', x0: HX, x1: W - 900, z0: HZ, z1: HZ + 330, y0: 1450, y1: 2150, floor: false, facing: '+z', material: 'whiteGloss' },
+  { id: 'shoe', name: '신발장', shape: 'shoeCabinet', x0: HX, x1: HX + 750, z0: D - 350, z1: D, y0: 0, y1: 1000, floor: true, facing: '+x', material: 'white', note: '[추정]' },
 ];
 
 /* ------------------------------------------------------------------ 점 요소 */
@@ -414,69 +449,80 @@ export interface PointMarker {
 /** 콘센트 — 위치 배열로 관리. 실측 후 추가/수정 */
 export const OUTLETS: PointMarker[] = [
   // [영상] 에어컨 창문 쪽 끝 아래, 높은 위치 (에어컨 전용)
-  { id: 'o-ac', name: '에어컨 전용 콘센트', kind: 'outlet', wall: 'left', x: 0, z: 2230, y: 1850 },
-  // [영상] 방 창문 아래 왼쪽(현관 쪽) 하단
-  { id: 'o-win', name: '콘센트(창 아래)', kind: 'outlet', wall: 'left', x: 0, z: 3200, y: 300 },
+  { id: 'o-ac', name: '에어컨 전용 콘센트', kind: 'outlet', wall: 'left', x: 0, z: KEY.roomZ0 + 980, y: 1850 },
+  // [실측 3·4] 창 현관 쪽 끝에서 약 23cm 안쪽, 바닥에서 약 30cm
+  { id: 'o-win', name: '콘센트(창 아래)', kind: 'outlet', wall: 'left', x: 0, z: KEY.roomZ1 - 175 - 230, y: 300 },
   // [추정] 에어컨 아래 하단
-  { id: 'o-ac-low', name: '콘센트(에어컨 아래)', kind: 'outlet', wall: 'left', x: 0, z: 1750, y: 300 },
-  // [영상] 칸막이(z=1200) 방 쪽, 다용도실 개구부 왼쪽 하단
-  { id: 'o-p1', name: '콘센트(칸막이)', kind: 'outlet', wall: 'p1200', x: 600, z: 1250, y: 300 },
-  // [영상] 칸막이(z=4600) 방 쪽, 화장실 문 오른쪽 하단
-  { id: 'o-p2', name: '콘센트(화장실 문 옆)', kind: 'outlet', wall: 'p4600', x: 1400, z: 4550, y: 300 },
+  { id: 'o-ac-low', name: '콘센트(에어컨 아래)', kind: 'outlet', wall: 'left', x: 0, z: KEY.roomZ0 + 500, y: 300 },
+  // [영상] 다용도실 칸막이 방 쪽, 미닫이 문틀 왼쪽 [추정: 위치 재확인 필요]
+  { id: 'o-p1', name: '콘센트(칸막이)', kind: 'outlet', wall: 'p1200', x: 90, z: KEY.roomZ0, y: 300 },
+  // [영상] 끝 칸막이 방 쪽, 화장실 문 오른쪽 하단
+  { id: 'o-p2', name: '콘센트(화장실 문 옆)', kind: 'outlet', wall: 'p4600', x: 1540, z: KEY.roomZ1, y: 300 },
   // [영상] 싱크대 벽면(백스플래시) 왼쪽
-  { id: 'o-kit', name: '콘센트(주방)', kind: 'outlet', wall: 'p4600b', x: 1450, z: 4650, y: 1100 },
-  // 다용도실 세탁기·냉장고용 [추정]
-  { id: 'o-wash', name: '콘센트(세탁기)', kind: 'outlet', wall: 'back', x: 750, z: 0, y: 1200 },
-  { id: 'o-fridge', name: '콘센트(냉장고)', kind: 'outlet', wall: 'right', x: 3200, z: 900, y: 1200 },
+  { id: 'o-kit', name: '콘센트(주방)', kind: 'outlet', wall: 'p4600b', x: HX + 100, z: HZ, y: 1100 },
+  // 다용도실 세탁기용 [추정]
+  { id: 'o-wash', name: '콘센트(세탁기)', kind: 'outlet', wall: 'back', x: 700, z: 0, y: 1200 },
+  // [사진 C·G] 냉장고 오른쪽 벽(다용도실 오른쪽 벽)에 전원선 / [추정] 높이
+  { id: 'o-fridge', name: '콘센트(냉장고)', kind: 'outlet', wall: 'right', x: KEY.laundryX1, z: 450, y: 1200 },
 ];
 
 export const MARKERS: PointMarker[] = [
-  // [영상] 화장실 문 왼쪽, 모서리 사이 좁은 벽면
-  { id: 's-room', name: '방 조명 스위치', kind: 'switch', wall: 'p4600', x: 180, z: 4550, y: 1200 },
-  // [영상] 세탁기 앞 오른쪽
-  { id: 'drain', name: '배수구', kind: 'drain', x: 820, z: 900, y: 0 },
+  // [실측 1·2] 2구 스위치, 왼쪽 벽 모서리에서 약 62cm (화장실 문틀 왼쪽)
+  { id: 's-room', name: '방 조명 스위치', kind: 'switch', wall: 'p4600', x: 620, z: KEY.roomZ1, y: 1200 },
+  // [사진 A] 세탁기 앞 오른쪽 모서리
+  { id: 'drain', name: '배수구', kind: 'drain', x: 720, z: 720, y: 0 },
   // [영상] 에어컨 전원선: 모서리 쪽 끝에서 내려와 약 1m 높이에 플러그가 매달림
-  { id: 'ac-cord', name: '에어컨 전원선', kind: 'cord', wall: 'left', x: 0, z: 1330, y: 1950, yEnd: 1000 },
-  { id: 'l-room', name: '방 천장등', kind: 'light', x: 1600, z: 2900, y: ROOM.ceiling },
-  { id: 'l-laundry', name: '다용도실 등', kind: 'light', x: 1600, z: 580, y: ROOM.ceiling },
-  { id: 'l-bath', name: '화장실 등', kind: 'light', x: 650, z: 5400, y: ROOM.ceiling - 100 },
-  { id: 'l-hall', name: '복도 등', kind: 'light', x: 2250, z: 5400, y: ROOM.ceiling },
+  { id: 'ac-cord', name: '에어컨 전원선', kind: 'cord', wall: 'left', x: 0, z: KEY.roomZ0 + 80, y: 1950, yEnd: 1000 },
+  { id: 'l-room', name: '방 천장등', kind: 'light', x: W / 2, z: (KEY.roomZ0 + KEY.roomZ1) / 2, y: ROOM.ceiling },
+  { id: 'l-laundry', name: '다용도실 등', kind: 'light', x: KEY.laundryX1 / 2, z: KEY.laundryZ1 / 2, y: ROOM.ceiling },
+  { id: 'l-bath', name: '화장실 등', kind: 'light', x: KEY.bathX1 / 2, z: (HZ + D) / 2, y: ROOM.ceiling - 100 },
+  { id: 'l-hall', name: '복도 등', kind: 'light', x: (HX + W) / 2, z: (HZ + D) / 2, y: ROOM.ceiling },
 ];
 
 /* ------------------------------------------------------------------ 동선·사용 공간 */
 
+const slideLaundry = WALLS.find((w) => w.id === 'w-laundry')!.openings[0];
+const slideMain = WALLS.find((w) => w.id === 'w-hall')!.openings.find((o) => o.id === 'slide-main')!;
+const doorBath = WALLS.find((w) => w.id === 'w-hall')!.openings.find((o) => o.id === 'door-bath')!;
+const doorEntry = WALLS.find((w) => w.id === 'w-front')!.openings[0];
+
 /** 벽 개구부/설비 앞에 확보해야 하는 공간 (가구가 들어가면 경고) */
 export const PASSAGE_ZONES: Clearance[] = [
-  { id: 'pz-laundry', name: '다용도실 출입', label: '다용도실 출입 동선', x0: 1000, x1: 1850, z0: 1250, z1: 1850, draw: 'rect' },
-  { id: 'pz-main', name: '중문 통행', label: '중문 출입 동선', x0: 2700, x1: 3150, z0: 3950, z1: 4550, draw: 'rect' },
-  { id: 'pz-bath', name: '화장실 출입', label: '화장실 문 앞 동선', x0: 350, x1: 1050, z0: 3950, z1: 4550, draw: 'rect' },
-  // 중문 유리 슬라이딩 경로 (칸막이 두께 안)
-  { id: 'pz-slide-main', name: '중문 슬라이딩 경로', label: '중문 슬라이딩 경로', x0: 2150, x1: 3150, z0: 4550, z1: 4650, draw: 'slide' },
-  { id: 'pz-slide-laundry', name: '다용도실 미닫이 경로', label: '다용도실 미닫이 경로', x0: 1000, x1: 3000, z0: 1150, z1: 1250, draw: 'slide' },
+  { id: 'pz-laundry', name: '다용도실 출입', label: '다용도실 출입 동선', x0: slideLaundry.leafTo!, x1: slideLaundry.to, z0: KEY.roomZ0, z1: KEY.roomZ0 + 600, draw: 'rect' },
+  { id: 'pz-main', name: '중문 통행', label: '중문 출입 동선', x0: slideMain.leafTo!, x1: slideMain.to, z0: KEY.roomZ1 - 600, z1: KEY.roomZ1, draw: 'rect' },
+  { id: 'pz-bath', name: '화장실 출입', label: '화장실 문 앞 동선', x0: doorBath.from, x1: doorBath.to, z0: KEY.roomZ1 - 600, z1: KEY.roomZ1, draw: 'rect' },
+  // 미닫이 유리 슬라이딩 경로 (칸막이 두께 안)
+  { id: 'pz-slide-main', name: '중문 슬라이딩 경로', label: '중문 슬라이딩 경로', x0: slideMain.from, x1: slideMain.to, z0: KEY.roomZ1, z1: HZ, draw: 'slide' },
+  { id: 'pz-slide-laundry', name: '다용도실 미닫이 경로', label: '다용도실 미닫이 경로', x0: slideLaundry.from, x1: slideLaundry.to, z0: KEY.laundryZ1, z1: KEY.roomZ0, draw: 'slide' },
   // 화장실 문 열림 (안쪽)
-  { id: 'pz-bathdoor', name: '화장실 문 열림', label: '화장실 문 열림 반경', x0: 350, x1: 1050, z0: 4650, z1: 5350, draw: 'arc', cx: 1050, cz: 4650, r: 700, a0: 90, a1: 180 },
+  (() => {
+    const r = doorBath.to - doorBath.from;
+    return { id: 'pz-bathdoor', name: '화장실 문 열림', label: '화장실 문 열림 반경', x0: doorBath.from, x1: doorBath.to, z0: HZ, z1: HZ + r, draw: 'arc' as const, cx: doorBath.hingeAt!, cz: HZ, r, a0: 90, a1: 180 };
+  })(),
   // 현관문 (바깥 열림) — 실내 검사 대상 아님, 표시만
-  { id: 'pz-entry', name: '현관 출입', label: '현관 출입 동선', x0: 2300, x1: 3100, z0: 5450, z1: 6200, draw: 'rect' },
+  { id: 'pz-entry', name: '현관 출입', label: '현관 출입 동선', x0: doorEntry.from, x1: doorEntry.to, z0: D - 750, z1: D, draw: 'rect' },
 ];
 
 /** 동선 검사용 핵심 지점 — 현관에서 각 지점까지 600mm 폭 통로가 있는지 본다 */
 export const ROUTE_POINTS = {
-  start: { name: '현관', x: 2700, z: 5500 },
+  start: { name: '현관', x: W - 450, z: D - 600 },
   targets: [
-    { id: 'r-laundry', name: '다용도실', x: 1425, z: 900, severity: 'warn' as const },
-    { id: 'r-bath', name: '화장실', x: 700, z: 4900, severity: 'warn' as const },
-    { id: 'r-wardrobe', name: '옷장 앞', x: 2400, z: 1700, severity: 'warn' as const },
-    { id: 'r-window', name: '방 창문 앞', x: 300, z: 2950, severity: 'info' as const },
+    { id: 'r-laundry', name: '다용도실', x: 900, z: 720, severity: 'warn' as const },
+    { id: 'r-bath', name: '화장실', x: (doorBath.from + doorBath.to) / 2, z: HZ + 300, severity: 'warn' as const },
+    { id: 'r-wardrobe', name: '옷장 앞', x: KEY.laundryX1 + 500, z: KEY.roomZ0 + 850, severity: 'warn' as const },
+    { id: 'r-window', name: '방 창문 앞', x: 300, z: KEY.roomZ1 - 775, severity: 'info' as const },
   ],
 };
 
 /** 에어컨 바람 직격 구역 (침대 머리 위치 검사) */
-export const AIRCON_WIND_ZONE = { x0: 0, x1: 2300, z0: 1250, z1: 2350 };
+export const AIRCON_WIND_ZONE = { x0: 0, x1: 2300, z0: KEY.roomZ0, z1: KEY.roomZ0 + 1100 };
 
+const winRoom = WALLS.find((w) => w.id === 'w-left')!.openings[0];
+const winLaundry = WALLS.find((w) => w.id === 'w-back')!.openings[0];
 /** 창문 가림 검사 대상 */
 export const WINDOW_CHECKS = [
-  { id: 'win-room', name: '방 창문', wall: 'left' as const, from: 2350, to: 3550, sill: 950, depth: 450 },
-  { id: 'win-laundry', name: '다용도실 창문', wall: 'back' as const, from: 800, to: 2300, sill: 1000, depth: 450 },
+  { id: 'win-room', name: '방 창문', wall: 'left' as const, from: winRoom.from, to: winRoom.to, sill: winRoom.y0, depth: 450 },
+  { id: 'win-laundry', name: '다용도실 창문', wall: 'back' as const, from: winLaundry.from, to: winLaundry.to, sill: winLaundry.y0, depth: 450 },
 ];
 
 /* ------------------------------------------------------------------ 편의 함수 */

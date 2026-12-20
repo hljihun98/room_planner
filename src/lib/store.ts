@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { CATALOG, type CatalogEntry } from '../data/catalog';
-import { DEFAULT_PLAN, FIXTURES, type Fixture, type FloorPlan } from '../data/floorplan';
+import { DEFAULT_PLAN, ROOM_CENTER, FIXTURES, type Fixture, type FloorPlan } from '../data/floorplan';
 import type { EditMode, Item, Layout, Tool, ViewTab } from './types';
 import { normDeg } from './geometry';
 
@@ -147,7 +147,7 @@ export const useStore = create<AppState>()(
 
         items: () => get().layouts.find((l) => l.id === get().currentId)?.items ?? [],
 
-        addItem: (e, x = 1600, z = 2900) => {
+        addItem: (e, x = ROOM_CENTER.x, z = ROOM_CENTER.z) => {
           const it = itemFromEntry(e, x, z);
           setItems((items) => [...items, it], true);
           set({ selectedId: it.id, mode: 'furniture' });

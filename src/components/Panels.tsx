@@ -1,3 +1,4 @@
+import { ROOM } from '../data/floorplan';
 import { useRef, useState } from 'react';
 import { useStore } from '../lib/store';
 import type { CheckResult } from '../lib/checks';
@@ -168,7 +169,7 @@ export async function exportPlanPng(svgId = 'plan-svg') {
   }
   const clone = src.cloneNode(true) as SVGSVGElement;
   const W = 1600;
-  const vb = [-900, -900, 3200 + 1800, 6200 + 1800];
+  const vb = [-900, -900, ROOM.width + 1800, ROOM.depth + 1800];
   const H = Math.round((W * vb[3]) / vb[2]);
   clone.setAttribute('viewBox', vb.join(' '));
   clone.setAttribute('width', String(W));

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { MARKERS, OUTLETS, PASSAGE_ZONES, ROOM, wallRect, type Clearance, type Fixture, type FloorPlan, type Wall } from '../data/floorplan';
+import { KEY, MARKERS, WALLS, WINDOW_CHECKS, OUTLETS, PASSAGE_ZONES, ROOM, wallRect, type Clearance, type Fixture, type FloorPlan, type Wall } from '../data/floorplan';
 import { allCatalog, useItems, useStore } from '../lib/store';
 import { itemGaps, wallSnap, type CheckResult } from '../lib/checks';
 import { clearPoly, itemPoly, normDeg, polyAabb, snap, toWorld, type Poly } from '../lib/geometry';
@@ -270,7 +270,7 @@ export function Plan2D({ check, readOnly, itemsOverride, svgId }: Props) {
         <rect x={0} y={0} width={ROOM.width} height={ROOM.depth} fill="url(#grid100)" pointerEvents="none" />
         <rect x={0} y={0} width={ROOM.width} height={ROOM.depth} fill="url(#grid1000)" pointerEvents="none" />
         {plan.zones.map((z) => (
-          <text key={z.id} x={z.id === 'entry' || z.id === 'hall' ? 2700 : (z.x0 + z.x1) / 2} y={z.id === 'room' ? z.z1 - 250 : z.id === 'laundry' ? 1020 : z.id === 'hall' ? 5450 : z.id === 'bath' ? 5300 : (z.z0 + z.z1) / 2} fontSize={fs * 1.1} textAnchor="middle" fill="#00000055" fontWeight={600} pointerEvents="none">
+          <text key={z.id} x={z.id === 'entry' || z.id === 'hall' ? z.x1 - 500 : (z.x0 + z.x1) / 2} y={z.id === 'room' ? z.z1 - 250 : z.id === 'laundry' ? z.z1 - 120 : z.id === 'hall' ? z.z1 - 200 : (z.z0 + z.z1) / 2} fontSize={fs * 1.1} textAnchor="middle" fill="#00000055" fontWeight={600} pointerEvents="none">
             {z.name}
             {z.level !== 0 ? ` (${z.level / 10}cm)` : ''}
           </text>
@@ -392,11 +392,11 @@ function OuterDims({ px, fs }: { px: number; fs: number }) {
   );
   return (
     <g pointerEvents="none">
-      {chainH(-off, [0, 800, 2300, 3200])}
-      {chainH(-off - 280, [0, 3200])}
-      {chainH(ROOM.depth + off, [0, 1300, 2300, 3100, 3200])}
-      {chainV(-off, [0, 1200, 2350, 3550, 4600, 6200], true)}
-      {chainV(ROOM.width + off, [0, 1200, 4600, 6200], false)}
+      {chainH(-off, uniq([0, ...WINDOW_CHECKS.filter((w) => w.wall === 'back').flatMap((w) => [w.from, w.to]), KEY.laundryX1, ROOM.width]))}
+      {chainH(-off - 280, [0, ROOM.width])}
+      {chainH(ROOM.depth + off, uniq([0, KEY.bathX1 + ROOM.wallT / 2, ...doorX(), ROOM.width]))}
+      {chainV(-off, uniq([0, KEY.laundryZ1, KEY.roomZ0, ...WINDOW_CHECKS.filter((w) => w.wall === 'left').flatMap((w) => [w.from, w.to]), KEY.roomZ1, KEY.hallZ0, ROOM.depth]), true)}
+      {chainV(ROOM.width + off, uniq([0, KEY.laundryZ1, KEY.roomZ0, KEY.roomZ1, KEY.hallZ0, ROOM.depth]), false)}
     </g>
   );
 }
@@ -652,3 +652,11 @@ function ItemShape({
 const lineAttrs = (a: { x: number; z: number }, b: { x: number; z: number }) => ({ x1: a.x, y1: a.z, x2: b.x, y2: b.z });
 
 export type { FloorPlan };
+
+function uniq(v: number[]) {
+  return [...new Set(v.map((n) => Math.round(n)))].sort((a, b) => a - b);
+}
+function doorX() {
+  const w = WALLS.find((x) => x.id === 'w-front');
+  return w ? w.openings.flatMap((o) => [o.from, o.to]) : [];
+}

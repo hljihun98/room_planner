@@ -11,20 +11,21 @@ describe('runChecks', () => {
     const r = runChecks(DEFAULT_PLAN, []);
     expect(r.warnings.filter((w) => w.level !== 'info')).toEqual([]);
     expect(r.routes.every((x) => x.ok)).toBe(true);
-    // 방 3.2 × 3.3 ≈ 10.5㎡ 에서 옷장 0.36㎡ 제외
-    expect(r.area.total).toBeGreaterThan(9.5);
-    expect(r.area.total).toBeLessThan(10.6);
+    // [실측] 방 3.25 × 2.95 ≈ 9.6㎡ 에서 옷장 0.48㎡ 제외
+    expect(r.area.total).toBeGreaterThan(8.7);
+    expect(r.area.total).toBeLessThan(9.6);
   });
 
   it('슈퍼싱글 침대를 옷장 앞에 두면 옷장 문 열림 공간 침범 경고', () => {
-    const bed = itemFromEntry(entry('bed-ss'), 2100, 2300); // x 1550~2650, z 1300~3300
+    const bed = itemFromEntry(entry('bed-ss'), 2400, 2700); // x 1850~2950, z 1700~3700 (옷장 앞 z1540~1990)
     const r = runChecks(DEFAULT_PLAN, [bed]);
     expect(r.warnings.some((w) => w.message.includes('옷장 문 열림 공간'))).toBe(true);
     expect(r.cautionIds.has(bed.id)).toBe(true);
+    expect(r.conflictIds.has(bed.id)).toBe(false);
   });
 
   it('왼쪽 벽에 붙인 침대는 겹침 경고가 없다', () => {
-    const bed = itemFromEntry(entry('bed-ss'), 550, 3500); // x 0~1100, z 2500~4500
+    const bed = itemFromEntry(entry('bed-ss'), 550, 2800); // x 0~1100, z 1800~3800
     const r = runChecks(DEFAULT_PLAN, [bed]);
     expect(r.conflictIds.size).toBe(0);
   });

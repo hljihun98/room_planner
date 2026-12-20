@@ -123,7 +123,7 @@ function Lights() {
       <pointLight position={[CX, 2.15, CZ]} intensity={3.2} distance={7} decay={2} color="#fff6ea" />
       <pointLight position={[1.6, 2.15, 0.6]} intensity={1.2} distance={4} decay={2} color="#fff6ea" />
       <pointLight position={[(KEY.bathX1 / 2) * M, 2.05, ((KEY.hallZ0 + ROOM.depth) / 2) * M]} intensity={1.0} distance={3} decay={2} color="#ffffff" />
-      <pointLight position={[((KEY.bathX1 + ROOM.width) / 2) * M, 2.15, (KEY.hallZ0 + KEY.hallDepth / 2) * M]} intensity={1.2} distance={4} decay={2} color="#fff6ea" />
+      <pointLight position={[((KEY.bathX1 + ROOM.width) / 2) * M, 2.15, (KEY.hallZ0 + KEY.frontDepth / 2) * M]} intensity={1.2} distance={4} decay={2} color="#fff6ea" />
     </>
   );
 }

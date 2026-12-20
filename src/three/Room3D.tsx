@@ -456,8 +456,8 @@ function Ceiling() {
   const mat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#f3f2ef', roughness: 0.95, side: THREE.DoubleSide }), []);
   return (
     <>
-      <mesh position={[(ROOM.width / 2) * M, ROOM.ceiling * M, ((KEY.hallZ0 + KEY.hallDepth) / 2) * M]} rotation-x={Math.PI / 2} material={mat}>
-        <planeGeometry args={[(ROOM.width + 200) * M, (KEY.hallZ0 + KEY.hallDepth + 200) * M]} />
+      <mesh position={[(ROOM.width / 2) * M, ROOM.ceiling * M, ((KEY.hallZ0 + KEY.frontDepth) / 2) * M]} rotation-x={Math.PI / 2} material={mat}>
+        <planeGeometry args={[(ROOM.width + 200) * M, (KEY.hallZ0 + KEY.frontDepth + 200) * M]} />
       </mesh>
       {/* 화장실 낮은 천장 */}
       <mesh position={[(KEY.bathX1 / 2) * M, (ROOM.ceiling - 100) * M, ((KEY.hallZ0 + ROOM.depth) / 2) * M]} rotation-x={Math.PI / 2} material={mat}>

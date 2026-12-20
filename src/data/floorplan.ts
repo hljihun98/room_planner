@@ -31,10 +31,9 @@ export const KEY = {
   hallZ0: 840 + T + 2950 + T,
   /** [추정] 화장실 안쪽 폭 — 화장실 문(실측 x 740~1440) 오른쪽에 벽 */
   bathX1: 1500,
-  /** [추정] 화장실·복도·현관 깊이 (미측정, 기존 추정 1550 유지) */
-  frontDepth: 1550,
-  /** [사용자 확인] 집은 싱크대 끝까지 — 그 앞은 현관문 / [추정] 싱크대 100 + 10 */
-  hallDepth: 1100,
+  /** [사용자 확인] 집은 싱크대 끝까지 — 화장실·주방·현관 모두 같은 깊이, 그 끝 벽에 현관문
+   *  [추정] 싱크대 100 + 여유 10 */
+  frontDepth: 1100,
 } as const;
 
 export const ROOM = {
@@ -55,7 +54,7 @@ const H = ROOM.doorHeight;
 const P1 = KEY.laundryZ1 + T / 2; // 다용도실 칸막이 중심
 const P2 = KEY.roomZ1 + T / 2; // 방↔복도 칸막이 중심
 const HZ = KEY.hallZ0;
-const HZ1 = KEY.hallZ0 + KEY.hallDepth; // 현관문 벽 안쪽 면
+const HZ1 = KEY.hallZ0 + KEY.frontDepth; // 현관문 벽 안쪽 면
 const HX = KEY.bathX1 + T; // 복도 시작 x
 
 export type MaterialKey =
@@ -194,31 +193,20 @@ export const WALLS: Wall[] = [
     axis: 'z',
     at: W + T / 2,
     from: -T,
-    to: HZ1 + T,
+    to: D + T,
     thickness: T,
     material: 'wallpaper',
     exterior: true,
     openings: [],
   },
   {
+    // [사용자 확인] 싱크대 끝이 집의 끝. 화장실도 같은 선에서 끝남
+    // [추정] 현관문 위치·폭, 바깥으로 열림
     id: 'w-front',
-    name: '화장실 앞벽',
+    name: '현관문 벽',
     axis: 'x',
     at: D + T / 2,
     from: -T,
-    to: KEY.bathX1 + T,
-    thickness: T,
-    material: 'wallpaper',
-    exterior: true,
-    openings: [],
-  },
-  {
-    // [사용자 확인] 싱크대 끝이 집의 끝, 그 벽에 현관문 / [추정] 문 위치·폭, 바깥으로 열림
-    id: 'w-entry',
-    name: '현관문 벽',
-    axis: 'x',
-    at: HZ1 + T / 2,
-    from: KEY.bathX1 + T,
     to: W + T,
     thickness: T,
     material: 'wallpaper',
@@ -503,7 +491,7 @@ export const MARKERS: PointMarker[] = [
 const slideLaundry = WALLS.find((w) => w.id === 'w-laundry')!.openings[0];
 const slideMain = WALLS.find((w) => w.id === 'w-hall')!.openings.find((o) => o.id === 'slide-main')!;
 const doorBath = WALLS.find((w) => w.id === 'w-hall')!.openings.find((o) => o.id === 'door-bath')!;
-const doorEntry = WALLS.find((w) => w.id === 'w-entry')!.openings[0];
+const doorEntry = WALLS.find((w) => w.id === 'w-front')!.openings[0];
 
 /** 벽 개구부/설비 앞에 확보해야 하는 공간 (가구가 들어가면 경고) */
 export const PASSAGE_ZONES: Clearance[] = [

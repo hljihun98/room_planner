@@ -48,14 +48,17 @@ export function Plan2D({ check, readOnly, itemsOverride, svgId }: Props) {
     return () => ro.disconnect();
   }, []);
 
+  /** 사용자가 직접 확대/이동했는지 — 아니면 화면 크기·방향이 바뀔 때마다 다시 맞춤 */
+  const userAdjusted = useRef(false);
   const fit = useCallback(() => {
+    userAdjusted.current = false;
     const pad = readOnly ? 150 : 480;
     const k = Math.min(size.w / (ROOM.width + pad * 2), size.h / (ROOM.depth + pad * 2));
     setView({ cx: ROOM.width / 2, cz: ROOM.depth / 2, k });
   }, [size, readOnly]);
 
   useEffect(() => {
-    if (!view || readOnly) fit();
+    if (!view || readOnly || !userAdjusted.current) fit();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [size.w, size.h]);
 
@@ -140,6 +143,7 @@ export function Plan2D({ check, readOnly, itemsOverride, svgId }: Props) {
       const [a, b] = [...pointers.current.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y);
       const k = Math.min(1, Math.max(0.03, (pinch.current.k * d) / pinch.current.d));
+      userAdjusted.current = true;
       setView({ ...v, k });
       return;
     }
@@ -147,6 +151,7 @@ export function Plan2D({ check, readOnly, itemsOverride, svgId }: Props) {
     if (!dr) return;
     const s = useStore.getState();
     if (dr.type === 'pan') {
+      userAdjusted.current = true;
       setView({ ...v, cx: dr.cx - (e.clientX - dr.sx) * px, cz: dr.cz - (e.clientY - dr.sy) * px });
       return;
     }
@@ -200,6 +205,7 @@ export function Plan2D({ check, readOnly, itemsOverride, svgId }: Props) {
     const p = toMm(e.clientX, e.clientY);
     const f = Math.exp(-e.deltaY * 0.0015);
     const k = Math.min(1, Math.max(0.03, v.k * f));
+    userAdjusted.current = true;
     // 커서 위치 고정 줌
     setView({ k, cx: p.x - (p.x - v.cx) * (v.k / k), cz: p.z - (p.z - v.cz) * (v.k / k) });
   };
@@ -264,7 +270,7 @@ export function Plan2D({ check, readOnly, itemsOverride, svgId }: Props) {
         <rect x={0} y={0} width={ROOM.width} height={ROOM.depth} fill="url(#grid100)" pointerEvents="none" />
         <rect x={0} y={0} width={ROOM.width} height={ROOM.depth} fill="url(#grid1000)" pointerEvents="none" />
         {plan.zones.map((z) => (
-          <text key={z.id} x={(z.x0 + z.x1) / 2} y={z.id === 'room' ? z.z1 - 250 : z.id === 'laundry' ? 1020 : (z.z0 + z.z1) / 2} fontSize={fs * 1.1} textAnchor="middle" fill="#00000055" fontWeight={600} pointerEvents="none">
+          <text key={z.id} x={z.id === 'entry' || z.id === 'hall' ? 2700 : (z.x0 + z.x1) / 2} y={z.id === 'room' ? z.z1 - 250 : z.id === 'laundry' ? 1020 : z.id === 'hall' ? 5450 : z.id === 'bath' ? 5300 : (z.z0 + z.z1) / 2} fontSize={fs * 1.1} textAnchor="middle" fill="#00000055" fontWeight={600} pointerEvents="none">
             {z.name}
             {z.level !== 0 ? ` (${z.level / 10}cm)` : ''}
           </text>
@@ -326,8 +332,8 @@ export function Plan2D({ check, readOnly, itemsOverride, svgId }: Props) {
       </svg>
       {!readOnly && (
         <div className="plan-zoom">
-          <button onClick={() => setView({ ...v, k: Math.min(1, v.k * 1.25) })} aria-label="확대">＋</button>
-          <button onClick={() => setView({ ...v, k: Math.max(0.03, v.k / 1.25) })} aria-label="축소">－</button>
+          <button onClick={() => ((userAdjusted.current = true), setView({ ...v, k: Math.min(1, v.k * 1.25) }))} aria-label="확대">＋</button>
+          <button onClick={() => ((userAdjusted.current = true), setView({ ...v, k: Math.max(0.03, v.k / 1.25) }))} aria-label="축소">－</button>
           <button onClick={fit} aria-label="화면 맞춤">⤢</button>
         </div>
       )}
@@ -432,7 +438,8 @@ function FixtureShape2D({ f, px, fs, selected, editable, onDown }: { f: Fixture;
   const w = f.x1 - f.x0;
   const d = f.z1 - f.z0;
   const wallMounted = !f.floor;
-  const small = Math.min(w, d) < 200;
+  // 벽부착 설비(보일러·에어컨 등)는 아래 바닥 설비 라벨과 겹치지 않게 벽 옆에 작게
+  const small = Math.min(w, d) < 200 || wallMounted;
   return (
     <g onPointerDown={onDown} style={{ cursor: editable ? 'move' : 'default' }}>
       <rect

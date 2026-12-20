@@ -237,7 +237,8 @@ function FirstPerson({ plan, items }: { plan: FloorPlan; items: Item[] }) {
     // 안쪽으로 열린 화장실 문짝
     out.push(rectPoly({ x0: 1005, x1: 1050, z0: 4650, z1: 5350 }));
     for (const it of items) if (!it.flat && it.h >= 100) out.push(itemPoly(it));
-    return out;
+    // 바운딩 박스는 미리 계산 (매 프레임 할당 없이)
+    return out.map((poly) => ({ poly, bb: polyAabb(poly) }));
   }, [plan, items]);
 
   // 키보드
@@ -328,8 +329,7 @@ function FirstPerson({ plan, items }: { plan: FloorPlan; items: Item[] }) {
     // 충돌 해소 (원 vs 다각형, 몇 번 반복)
     for (let iter = 0; iter < 3; iter++) {
       let pushed = false;
-      for (const poly of obstacles) {
-        const bb = polyAabb(poly);
+      for (const { poly, bb } of obstacles) {
         if (nx + RADIUS < bb.x0 || nx - RADIUS > bb.x1 || nz + RADIUS < bb.z0 || nz - RADIUS > bb.z1) continue;
         const p = circlePolyPush(nx, nz, RADIUS, poly);
         if (p) {

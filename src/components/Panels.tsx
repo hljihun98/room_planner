@@ -68,7 +68,7 @@ export function LayoutPanel({ onCompare }: { onCompare: () => void }) {
 
   const exportJson = () => {
     const blob = new Blob([JSON.stringify(s.exportData(), null, 2)], { type: 'application/json' });
-    download(`원룸배치-${stamp()}.json`, blob);
+    download(`room-layouts-${stamp()}.json`, blob);
   };
   const importJson = async (f: File) => {
     try {
@@ -189,5 +189,7 @@ export async function exportPlanPng(svgId = 'plan-svg') {
   ctx.fillStyle = '#333';
   ctx.font = 'bold 28px sans-serif';
   ctx.fillText(name, 24, 44);
-  c.toBlob((b) => b && download(`${name}-${stamp()}.png`, b), 'image/png');
+  // 일부 브라우저는 한글 파일명을 무시하므로 ASCII 파일명 사용 (배치안 이름은 이미지 안에 표기)
+  const idx = s.layouts.findIndex((l) => l.id === s.currentId) + 1;
+  c.toBlob((b) => b && download(`room-plan-${idx}-${stamp()}.png`, b), 'image/png');
 }

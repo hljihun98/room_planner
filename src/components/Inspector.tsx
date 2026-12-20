@@ -8,16 +8,16 @@ import { CmField } from './ui';
 
 const SWATCHES = ['#f3f1ec', '#e8e2d6', '#d9c7a8', '#c8a77e', '#8b6a4a', '#9aa3a0', '#7f8c9a', '#4a4f57', '#26282c', '#c9b79c', '#e3b7a0', '#b9c4cf'];
 
-export function Inspector({ check }: { check: CheckResult }) {
+export function Inspector({ check, hideHead }: { check: CheckResult; hideHead?: boolean }) {
   const selectedId = useStore((s) => s.selectedId);
   const items = useItems();
   if (selectedId?.startsWith('fx:')) return <FixtureInspector id={selectedId.slice(3)} />;
   const it = items.find((i) => i.id === selectedId);
   if (!it) return null;
-  return <ItemInspector it={it} check={check} />;
+  return <ItemInspector it={it} check={check} hideHead={hideHead} />;
 }
 
-function ItemInspector({ it, check }: { it: Item; check: CheckResult }) {
+function ItemInspector({ it, check, hideHead }: { it: Item; check: CheckResult; hideHead?: boolean }) {
   const s = useStore();
   const patch = (p: Partial<Item>) => {
     s.checkpoint();
@@ -27,14 +27,14 @@ function ItemInspector({ it, check }: { it: Item; check: CheckResult }) {
 
   return (
     <div className="inspector">
-      <div className="insp-head">
+      <div className="insp-head" hidden={hideHead}>
         <input className="name-input" value={it.name} onFocus={() => s.checkpoint()} onChange={(e) => s.updateItem(it.id, { name: e.target.value })} aria-label="가구 이름" />
         <button className="icon-btn" onClick={() => s.select(null)} aria-label="선택 해제">
           ✕
         </button>
       </div>
 
-      {warns.length > 0 && (
+      {warns.length > 0 && !hideHead && (
         <ul className="warn-list mini">
           {warns.map((w) => (
             <li key={w.id} className={w.level}>
@@ -118,7 +118,15 @@ function ItemInspector({ it, check }: { it: Item; check: CheckResult }) {
         )}
       </div>
 
-      <div className="btn-row">
+      {hideHead && (
+        <label className="field">
+          <span>이름</span>
+          <div className="field-input">
+            <input value={it.name} onFocus={() => s.checkpoint()} onChange={(e) => s.updateItem(it.id, { name: e.target.value })} />
+          </div>
+        </label>
+      )}
+      <div className="btn-row" hidden={hideHead}>
         <button className="btn" onClick={() => s.duplicateItem(it.id)}>
           복제
         </button>
@@ -126,7 +134,7 @@ function ItemInspector({ it, check }: { it: Item; check: CheckResult }) {
           삭제
         </button>
       </div>
-      <p className="hint">평면도에서 끌어 이동 · 파란 손잡이로 자유 회전 (15° 단위, Shift 누르면 1°) · 단축키 R 회전, Del 삭제, Ctrl+D 복제</p>
+      <p className="hint desktop-only">평면도에서 끌어 이동 · 파란 손잡이로 자유 회전 (15° 단위, Shift 누르면 1°) · 단축키 R 회전, Del 삭제, Ctrl+D 복제</p>
     </div>
   );
 }

@@ -37,9 +37,13 @@ export function download(name: string, data: Blob) {
   a.href = URL.createObjectURL(data);
   a.download = name;
   document.body.appendChild(a);
+  a.rel = 'noopener';
   a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  // 다운로드가 시작되기 전에 지우면 파일명이 무시되는 브라우저가 있어 지연 정리
+  setTimeout(() => {
+    a.remove();
+    URL.revokeObjectURL(a.href);
+  }, 4000);
 }
 
 export const stamp = () => {

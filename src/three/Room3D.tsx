@@ -162,7 +162,34 @@ function Openings({ w, top }: { w: Wall; top: number }) {
 
 /* ------------------------------------------------------------------ 고정 설비 모델 */
 
+/** 모델이 원래 바라보는 방향 — 설비의 facing이 다르면 돌려서 그린다 */
+const NATIVE_FACING: Partial<Record<Fixture['shape'], NonNullable<Fixture['facing']>>> = {
+  fridge: '-x',
+  wardrobe: '-x',
+  kitchen: '+z',
+  upperCabinet: '+z',
+  shoeCabinet: '+x',
+};
+const FACING_ANGLE = { '+x': 0, '-z': Math.PI / 2, '-x': Math.PI, '+z': -Math.PI / 2 } as const;
+
 function FixtureMesh({ f }: { f: Fixture }) {
+  const native = NATIVE_FACING[f.shape];
+  if (!native || !f.facing || f.facing === native) return <FixtureModel f={f} />;
+  const theta = FACING_ANGLE[f.facing] - FACING_ANGLE[native];
+  const quarter = Math.abs(Math.round(theta / (Math.PI / 2))) % 2 === 1;
+  const w = f.x1 - f.x0;
+  const d = f.z1 - f.z0;
+  const lw = quarter ? d : w;
+  const ld = quarter ? w : d;
+  const local: Fixture = { ...f, x0: -lw / 2, x1: lw / 2, z0: -ld / 2, z1: ld / 2, facing: native };
+  return (
+    <group position={[((f.x0 + f.x1) / 2) * M, 0, ((f.z0 + f.z1) / 2) * M]} rotation-y={theta}>
+      <FixtureModel f={local} />
+    </group>
+  );
+}
+
+function FixtureModel({ f }: { f: Fixture }) {
   const m = structureMaterials();
   const { x0, x1, z0, z1, y0, y1 } = f;
   const cx = (x0 + x1) / 2;

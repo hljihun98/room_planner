@@ -266,20 +266,22 @@ export const WALLS: Wall[] = [
     openings: [
       // [실측 1·2] 문틀이 왼쪽 벽 모서리에서 72~74cm / [추정] 문 폭 70cm, 경첩은 오른쪽
       { id: 'door-bath', name: '화장실 문', kind: 'door', from: 740, to: 1440, y0: 0, y1: H, hingeAt: 1440, swingSide: 1, passable: true },
-      // [영상] 왼쪽이 유리, 오른쪽(인터폰 쪽)이 통행부 / [추정] 폭 — 다음 사진으로 확인 필요
+      // [영상 0~3초·사진 9] 화장실 문 바로 오른쪽(좁은 벽 하나 사이)에서 시작.
+      //   현관 쪽에서 보면 왼쪽(싱크대 쪽)이 유리, 오른쪽(인터폰 쪽)이 통행부
+      //   [추정] 전체 폭 120cm(유리 60 + 통행 60), 오른쪽 외벽까지 45cm 벽이 남음
       {
         id: 'slide-main',
         name: '중문',
         kind: 'slidingGlass',
-        from: W - 900,
-        to: W,
+        from: HX,
+        to: HX + 1200,
         y0: 0,
         y1: H,
-        leafFrom: W - 900,
-        leafTo: W - 450,
+        leafFrom: HX,
+        leafTo: HX + 600,
         leafMaterial: 'glassMint',
         passable: true,
-        note: '[추정] 유리 450 / 통행 개구부 450',
+        note: '[추정] 유리 600 / 통행 개구부 600',
       },
     ],
   },
@@ -423,12 +425,15 @@ export const FIXTURES: Fixture[] = [
   { id: 'towel-1', name: '수건걸이 1', shape: 'towelBar', x0: 0, x1: 60, z0: HZ + 100, z1: HZ + 400, y0: 1200, y1: 1230, floor: false, facing: '+x', material: 'steel', note: '[추정]' },
   { id: 'towel-2', name: '수건걸이 2', shape: 'towelBar', x0: KEY.bathX1 - 60, x1: KEY.bathX1, z0: HZ + 150, z1: HZ + 550, y0: 1300, y1: 1330, floor: false, facing: '-x', material: 'steel', note: '[추정]' },
 
-  /* ---------- 복도·주방 [추정: 미측정] ---------- */
-  // 칸막이 복도 쪽 면에 붙음. 상판 베이지, 전기레인지 왼쪽, 스텐 싱크 오른쪽
-  { id: 'kitchen', name: '싱크대', shape: 'kitchen', x0: HX, x1: W - 900, z0: HZ, z1: HZ + 600, y0: 0, y1: 850, floor: true, facing: '+z', material: 'beige', note: '[추정] 폭' },
-  // [영상] 흰 하이글로시 상부장 2짝, 왼쪽 아래 슬림 후드(버튼 2개)
-  { id: 'upper-cab', name: '상부장 + 슬림후드', shape: 'upperCabinet', x0: HX, x1: W - 900, z0: HZ, z1: HZ + 330, y0: 1450, y1: 2150, floor: false, facing: '+z', material: 'whiteGloss' },
-  { id: 'shoe', name: '신발장', shape: 'shoeCabinet', x0: HX, x1: HX + 750, z0: D - 350, z1: D, y0: 0, y1: 1000, floor: true, facing: '+x', material: 'white', note: '[추정]' },
+  /* ---------- 복도·주방 ---------- */
+  // [영상 0~3초] 싱크대는 칸막이가 아니라 화장실 벽(복도 쪽 면)에 붙어 현관 쪽(+x)을 본다.
+  //   중문 유리와 직각 모서리에서 시작, 중문 쪽에 스텐 싱크·반대쪽에 전기레인지
+  //   [추정] 길이 100cm · 깊이 55cm
+  { id: 'kitchen', name: '싱크대', shape: 'kitchen', x0: HX, x1: HX + 550, z0: HZ, z1: HZ + 1000, y0: 0, y1: 850, floor: true, facing: '+x', material: 'beige', note: '[추정] 길이' },
+  // [영상] 흰 하이글로시 상부장 2짝, 레인지 쪽 아래 슬림 후드(버튼 2개)
+  { id: 'upper-cab', name: '상부장 + 슬림후드', shape: 'upperCabinet', x0: HX, x1: HX + 330, z0: HZ, z1: HZ + 1000, y0: 1450, y1: 2150, floor: false, facing: '+x', material: 'whiteGloss' },
+  // [추정] 신발장 — 영상·사진에 나오지 않음
+  { id: 'shoe', name: '신발장', shape: 'shoeCabinet', x0: HX, x1: HX + 750, z0: D - 350, z1: D, y0: 0, y1: 1000, floor: true, facing: '-z', material: 'white', note: '[추정]' },
 ];
 
 /* ------------------------------------------------------------------ 점 요소 */
@@ -458,8 +463,8 @@ export const OUTLETS: PointMarker[] = [
   { id: 'o-p1', name: '콘센트(칸막이)', kind: 'outlet', wall: 'p1200', x: 90, z: KEY.roomZ0, y: 300 },
   // [영상] 끝 칸막이 방 쪽, 화장실 문 오른쪽 하단
   { id: 'o-p2', name: '콘센트(화장실 문 옆)', kind: 'outlet', wall: 'p4600', x: 1540, z: KEY.roomZ1, y: 300 },
-  // [영상] 싱크대 벽면(백스플래시) 왼쪽
-  { id: 'o-kit', name: '콘센트(주방)', kind: 'outlet', wall: 'p4600b', x: HX + 100, z: HZ, y: 1100 },
+  // [영상] 싱크대 벽면(백스플래시), 레인지 쪽
+  { id: 'o-kit', name: '콘센트(주방)', kind: 'outlet', wall: 'left', x: HX, z: HZ + 850, y: 1100 },
   // 다용도실 세탁기용 [추정]
   { id: 'o-wash', name: '콘센트(세탁기)', kind: 'outlet', wall: 'back', x: 700, z: 0, y: 1200 },
   // [사진 C·G] 냉장고 오른쪽 벽(다용도실 오른쪽 벽)에 전원선 / [추정] 높이

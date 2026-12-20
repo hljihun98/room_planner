@@ -458,9 +458,22 @@ function FixtureShape2D({ f, px, fs, selected, editable, onDown }: { f: Fixture;
       {f.shape === 'washer' && <circle cx={(f.x0 + f.x1) / 2} cy={(f.z0 + f.z1) / 2} r={w * 0.32} fill="#fff" stroke="#6e6e6c" strokeWidth={px} />}
       {f.shape === 'kitchen' && (
         <g>
-          <rect x={f.x0 + 420} y={f.z0 + 120} width={330} height={300} rx={30} fill="#dfe3e6" stroke="#6e6e6c" strokeWidth={px} />
-          <circle cx={f.x0 + 120} cy={f.z0 + 280} r={90} fill="none" stroke="#333" strokeWidth={px * 1.5} />
-          <circle cx={f.x0 + 290} cy={f.z0 + 280} r={70} fill="none" stroke="#333" strokeWidth={px * 1.5} />
+          {(() => {
+            // 모델 좌표 (u: 정면에서 볼 때 왼쪽→오른쪽, v: 벽→앞) 를 평면 좌표로
+            const P = (u: number, v: number) =>
+              f.facing === '+x' ? { x: f.x0 + v, z: f.z1 - u } : f.facing === '-x' ? { x: f.x1 - v, z: f.z0 + u } : f.facing === '-z' ? { x: f.x1 - u, z: f.z1 - v } : { x: f.x0 + u, z: f.z0 + v };
+            const a = P(420, 120);
+            const b = P(750, 420);
+            const c1 = P(120, 280);
+            const c2 = P(290, 280);
+            return (
+              <>
+                <rect x={Math.min(a.x, b.x)} y={Math.min(a.z, b.z)} width={Math.abs(b.x - a.x)} height={Math.abs(b.z - a.z)} rx={30} fill="#dfe3e6" stroke="#6e6e6c" strokeWidth={px} />
+                <circle cx={c1.x} cy={c1.z} r={90} fill="none" stroke="#333" strokeWidth={px * 1.5} />
+                <circle cx={c2.x} cy={c2.z} r={70} fill="none" stroke="#333" strokeWidth={px * 1.5} />
+              </>
+            );
+          })()}
         </g>
       )}
       {!small && (

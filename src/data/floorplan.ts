@@ -33,6 +33,8 @@ export const KEY = {
   bathX1: 1500,
   /** [추정] 화장실·복도·현관 깊이 (미측정, 기존 추정 1550 유지) */
   frontDepth: 1550,
+  /** [사용자 확인] 집은 싱크대 끝까지 — 그 앞은 현관문 / [추정] 싱크대 100 + 10 */
+  hallDepth: 1100,
 } as const;
 
 export const ROOM = {
@@ -53,6 +55,7 @@ const H = ROOM.doorHeight;
 const P1 = KEY.laundryZ1 + T / 2; // 다용도실 칸막이 중심
 const P2 = KEY.roomZ1 + T / 2; // 방↔복도 칸막이 중심
 const HZ = KEY.hallZ0;
+const HZ1 = KEY.hallZ0 + KEY.hallDepth; // 현관문 벽 안쪽 면
 const HX = KEY.bathX1 + T; // 복도 시작 x
 
 export type MaterialKey =
@@ -92,9 +95,10 @@ export const FLOOR_ZONES: FloorZone[] = [
   { id: 'room', name: '방', x0: 0, x1: W, z0: KEY.laundryZ1, z1: P2, level: 0, material: 'wood', countArea: true },
   // [추정] 화장실 바닥 단차 — 문턱이 있으나 높이 불명
   { id: 'bath', name: '화장실', x0: 0, x1: KEY.bathX1 + T / 2, z0: HZ - T / 2, z1: D, level: -20, material: 'tileDark' },
-  { id: 'hall', name: '복도·주방', x0: KEY.bathX1 + T / 2, x1: W, z0: HZ - T / 2, z1: D - 450, level: 0, material: 'wood' },
-  // [추정] 현관 타일 범위
-  { id: 'entry', name: '현관', x0: KEY.bathX1 + T / 2, x1: W, z0: D - 450, z1: D, level: -30, material: 'tileEntry' },
+  { id: 'hall', name: '주방', x0: KEY.bathX1 + T / 2, x1: W, z0: HZ - T / 2, z1: HZ1 - 500, level: 0, material: 'wood' },
+  { id: 'hall-k', name: '', x0: KEY.bathX1 + T / 2, x1: HX + 550, z0: HZ1 - 500, z1: HZ1, level: 0, material: 'wood' },
+  // [추정] 현관 타일 — 싱크대 옆, 현관문 앞
+  { id: 'entry', name: '현관', x0: HX + 550, x1: W, z0: HZ1 - 500, z1: HZ1, level: -30, material: 'tileEntry' },
 ];
 
 /* ------------------------------------------------------------------ 벽과 개구부 */
@@ -190,7 +194,7 @@ export const WALLS: Wall[] = [
     axis: 'z',
     at: W + T / 2,
     from: -T,
-    to: D + T,
+    to: HZ1 + T,
     thickness: T,
     material: 'wallpaper',
     exterior: true,
@@ -198,16 +202,28 @@ export const WALLS: Wall[] = [
   },
   {
     id: 'w-front',
-    name: '현관 앞벽',
+    name: '화장실 앞벽',
     axis: 'x',
     at: D + T / 2,
     from: -T,
+    to: KEY.bathX1 + T,
+    thickness: T,
+    material: 'wallpaper',
+    exterior: true,
+    openings: [],
+  },
+  {
+    // [사용자 확인] 싱크대 끝이 집의 끝, 그 벽에 현관문 / [추정] 문 위치·폭, 바깥으로 열림
+    id: 'w-entry',
+    name: '현관문 벽',
+    axis: 'x',
+    at: HZ1 + T / 2,
+    from: KEY.bathX1 + T,
     to: W + T,
     thickness: T,
     material: 'wallpaper',
     exterior: true,
     openings: [
-      // [추정] 현관문 위치 — 영상·사진에 나오지 않음. 바깥으로 열린다고 가정
       { id: 'door-entry', name: '현관문', kind: 'door', from: W - 900, to: W - 100, y0: 0, y1: H, hingeAt: W - 100, swingSide: 1, passable: true, note: '[추정]' },
     ],
   },
@@ -432,8 +448,6 @@ export const FIXTURES: Fixture[] = [
   { id: 'kitchen', name: '싱크대', shape: 'kitchen', x0: HX, x1: HX + 550, z0: HZ, z1: HZ + 1000, y0: 0, y1: 850, floor: true, facing: '+x', material: 'beige', note: '[추정] 길이' },
   // [영상] 흰 하이글로시 상부장 2짝, 레인지 쪽 아래 슬림 후드(버튼 2개)
   { id: 'upper-cab', name: '상부장 + 슬림후드', shape: 'upperCabinet', x0: HX, x1: HX + 330, z0: HZ, z1: HZ + 1000, y0: 1450, y1: 2150, floor: false, facing: '+x', material: 'whiteGloss' },
-  // [추정] 신발장 — 영상·사진에 나오지 않음
-  { id: 'shoe', name: '신발장', shape: 'shoeCabinet', x0: HX, x1: HX + 750, z0: D - 350, z1: D, y0: 0, y1: 1000, floor: true, facing: '-z', material: 'white', note: '[추정]' },
 ];
 
 /* ------------------------------------------------------------------ 점 요소 */
@@ -481,7 +495,7 @@ export const MARKERS: PointMarker[] = [
   { id: 'l-room', name: '방 천장등', kind: 'light', x: W / 2, z: (KEY.roomZ0 + KEY.roomZ1) / 2, y: ROOM.ceiling },
   { id: 'l-laundry', name: '다용도실 등', kind: 'light', x: KEY.laundryX1 / 2, z: KEY.laundryZ1 / 2, y: ROOM.ceiling },
   { id: 'l-bath', name: '화장실 등', kind: 'light', x: KEY.bathX1 / 2, z: (HZ + D) / 2, y: ROOM.ceiling - 100 },
-  { id: 'l-hall', name: '복도 등', kind: 'light', x: (HX + W) / 2, z: (HZ + D) / 2, y: ROOM.ceiling },
+  { id: 'l-hall', name: '주방·현관 등', kind: 'light', x: (HX + W) / 2, z: (HZ + HZ1) / 2, y: ROOM.ceiling },
 ];
 
 /* ------------------------------------------------------------------ 동선·사용 공간 */
@@ -489,7 +503,7 @@ export const MARKERS: PointMarker[] = [
 const slideLaundry = WALLS.find((w) => w.id === 'w-laundry')!.openings[0];
 const slideMain = WALLS.find((w) => w.id === 'w-hall')!.openings.find((o) => o.id === 'slide-main')!;
 const doorBath = WALLS.find((w) => w.id === 'w-hall')!.openings.find((o) => o.id === 'door-bath')!;
-const doorEntry = WALLS.find((w) => w.id === 'w-front')!.openings[0];
+const doorEntry = WALLS.find((w) => w.id === 'w-entry')!.openings[0];
 
 /** 벽 개구부/설비 앞에 확보해야 하는 공간 (가구가 들어가면 경고) */
 export const PASSAGE_ZONES: Clearance[] = [
@@ -505,12 +519,12 @@ export const PASSAGE_ZONES: Clearance[] = [
     return { id: 'pz-bathdoor', name: '화장실 문 열림', label: '화장실 문 열림 반경', x0: doorBath.from, x1: doorBath.to, z0: HZ, z1: HZ + r, draw: 'arc' as const, cx: doorBath.hingeAt!, cz: HZ, r, a0: 90, a1: 180 };
   })(),
   // 현관문 (바깥 열림) — 실내 검사 대상 아님, 표시만
-  { id: 'pz-entry', name: '현관 출입', label: '현관 출입 동선', x0: doorEntry.from, x1: doorEntry.to, z0: D - 750, z1: D, draw: 'rect' },
+  { id: 'pz-entry', name: '현관 출입', label: '현관 출입 동선', x0: doorEntry.from, x1: doorEntry.to, z0: HZ1 - 600, z1: HZ1, draw: 'rect' },
 ];
 
 /** 동선 검사용 핵심 지점 — 현관에서 각 지점까지 600mm 폭 통로가 있는지 본다 */
 export const ROUTE_POINTS = {
-  start: { name: '현관', x: W - 450, z: D - 600 },
+  start: { name: '현관', x: W - 500, z: HZ1 - 300 },
   targets: [
     { id: 'r-laundry', name: '다용도실', x: 900, z: 720, severity: 'warn' as const },
     { id: 'r-bath', name: '화장실', x: (doorBath.from + doorBath.to) / 2, z: HZ + 300, severity: 'warn' as const },

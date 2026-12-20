@@ -269,6 +269,11 @@ export function Plan2D({ check, readOnly, itemsOverride, svgId }: Props) {
         ))}
         <rect x={0} y={0} width={ROOM.width} height={ROOM.depth} fill="url(#grid100)" pointerEvents="none" />
         <rect x={0} y={0} width={ROOM.width} height={ROOM.depth} fill="url(#grid1000)" pointerEvents="none" />
+        {/* 집 밖 (현관문 너머) */}
+        <rect x={KEY.bathX1 + ROOM.wallT} y={KEY.hallZ0 + KEY.hallDepth + ROOM.wallT} width={ROOM.width - KEY.bathX1} height={ROOM.depth - KEY.hallZ0 - KEY.hallDepth} fill="#f4f3f0" pointerEvents="none" />
+        <text x={(KEY.bathX1 + ROOM.width) / 2 + 50} y={KEY.hallZ0 + KEY.hallDepth + 520} fontSize={fs * 0.9} textAnchor="middle" fill="#00000040" pointerEvents="none">
+          집 밖 (공용 복도)
+        </text>
         {plan.zones.map((z) => (
           <text key={z.id} x={z.id === 'entry' || z.id === 'hall' ? z.x1 - 500 : (z.x0 + z.x1) / 2} y={z.id === 'room' ? z.z1 - 250 : z.id === 'laundry' ? z.z1 - 120 : z.id === 'hall' ? z.z1 - 200 : (z.z0 + z.z1) / 2} fontSize={fs * 1.1} textAnchor="middle" fill="#00000055" fontWeight={600} pointerEvents="none">
             {z.name}
@@ -394,9 +399,10 @@ function OuterDims({ px, fs }: { px: number; fs: number }) {
     <g pointerEvents="none">
       {chainH(-off, uniq([0, ...WINDOW_CHECKS.filter((w) => w.wall === 'back').flatMap((w) => [w.from, w.to]), KEY.laundryX1, ROOM.width]))}
       {chainH(-off - 280, [0, ROOM.width])}
-      {chainH(ROOM.depth + off, uniq([0, KEY.bathX1 + ROOM.wallT / 2, ...doorX(), ROOM.width]))}
+      {chainH(ROOM.depth + off, uniq([0, KEY.bathX1 + ROOM.wallT / 2]))}
+      {chainH(KEY.hallZ0 + KEY.hallDepth + off, uniq([KEY.bathX1 + ROOM.wallT / 2, ...doorX(), ROOM.width]))}
       {chainV(-off, uniq([0, KEY.laundryZ1, KEY.roomZ0, ...WINDOW_CHECKS.filter((w) => w.wall === 'left').flatMap((w) => [w.from, w.to]), KEY.roomZ1, KEY.hallZ0, ROOM.depth]), true)}
-      {chainV(ROOM.width + off, uniq([0, KEY.laundryZ1, KEY.roomZ0, KEY.roomZ1, KEY.hallZ0, ROOM.depth]), false)}
+      {chainV(ROOM.width + off, uniq([0, KEY.laundryZ1, KEY.roomZ0, KEY.roomZ1, KEY.hallZ0, KEY.hallZ0 + KEY.hallDepth]), false)}
     </g>
   );
 }
@@ -670,6 +676,6 @@ function uniq(v: number[]) {
   return [...new Set(v.map((n) => Math.round(n)))].sort((a, b) => a - b);
 }
 function doorX() {
-  const w = WALLS.find((x) => x.id === 'w-front');
+  const w = WALLS.find((x) => x.id === 'w-entry');
   return w ? w.openings.flatMap((o) => [o.from, o.to]) : [];
 }
